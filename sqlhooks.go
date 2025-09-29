@@ -56,12 +56,16 @@ func (drv *Driver) Open(name string) (driver.Conn, error) {
 
 	wrapped := &Conn{conn, drv.hooks}
 	if isExecer(conn) && isQueryer(conn) && isSessionResetter(conn) {
-		return &ExecerQueryerContextWithSessionResetter{wrapped,
+		return &ExecerQueryerContextWithSessionResetter{
+			wrapped,
 			&ExecerContext{wrapped}, &QueryerContext{wrapped},
-			&SessionResetter{wrapped}}, nil
+			&SessionResetter{wrapped},
+		}, nil
 	} else if isExecer(conn) && isQueryer(conn) {
-		return &ExecerQueryerContext{wrapped, &ExecerContext{wrapped},
-			&QueryerContext{wrapped}}, nil
+		return &ExecerQueryerContext{
+			wrapped, &ExecerContext{wrapped},
+			&QueryerContext{wrapped},
+		}, nil
 	} else if isExecer(conn) {
 		// If conn implements an Execer interface, return a driver.Conn which
 		// also implements Execer
