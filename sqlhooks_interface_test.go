@@ -22,6 +22,10 @@ var interfaceTestCases = []struct {
 	{"ExecerQueryerContext", []interface{}{
 		(*driver.ExecerContext)(nil),
 		(*driver.QueryerContext)(nil)}},
+	{"ExecerQueryerContextSessionResetter", []interface{}{
+		(*driver.ExecerContext)(nil),
+		(*driver.QueryerContext)(nil),
+		(*driver.SessionResetter)(nil)}},
 }
 
 type fakeDriver struct{}
