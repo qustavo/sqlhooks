@@ -39,7 +39,7 @@ Underlying conns **must** implement `driver.ConnBeginTx`, else `Open` errors.
 
 **Hook invocation**: `ExecerContext.ExecContext`, `QueryerContext.QueryContext`, `Stmt.ExecContext`, `Stmt.QueryContext` all follow the same pattern: `Before` (its returned ctx is passed on) → real call → on error `handlerErr` → `OnError` (only if hooks implement the optional `OnErrorer` interface) → otherwise `After`. `After`'s returned ctx is discarded. Non-context legacy methods (`Exec`, `Query`, `Prepare`, `Begin`) pass through without hooks. Prepared statements are hooked via `Conn.PrepareContext` wrapping the stmt in `*Stmt` that remembers the query string.
 
-**Compose (`compose.go`)**: `Compose(hooks...)` runs every hook in order even if earlier ones fail; multiple errors become `MultipleErrors`. `OnError` errors equal to the original cause are not counted as new errors.
+**Compose (`compose.go`)**: `Compose(hooks...)` runs every hook in order even if earlier ones fail; multiple errors become `MultipleErrors`. `OnError` errors matching the original cause via `errors.Is` (including errors wrapping it) are not counted as new errors.
 
 **Bundled hooks**: `hooks/loghooks` (logs query/args/duration) and `hooks/othooks` (OpenTracing child spans; no-op if no parent span in ctx). Each has `examples/main.go`.
 

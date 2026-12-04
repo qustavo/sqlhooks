@@ -4,6 +4,14 @@
 
 [Full Changelog](https://github.com/qustavo/sqlhooks/compare/v1.0.0...HEAD)
 
+**Fixed:**
+
+- `Compose` no longer panics in `OnError` when the driver returns an uncomparable error type such as `mssql.Error` [\#56](https://github.com/qustavo/sqlhooks/issues/56)
+
+**Changed:**
+
+- `Compose` now matches `OnError` hook errors against the original cause with `errors.Is`. A hook error that wraps the cause (e.g. `fmt.Errorf("...: %w", err)`) is no longer returned; the original cause is.
+
 **Closed issues:**
 
 - Add Benchmarks [\#9](https://github.com/qustavo/sqlhooks/issues/9)

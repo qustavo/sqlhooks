@@ -3,6 +3,7 @@ package sqlhooks
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -69,6 +70,63 @@ func TestCompose(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// uncomparableError mimics errors such as mssql.Error: a struct passed by
+// value that holds a slice, so comparing two of them with == panics.
+type uncomparableError struct {
+	All []string
+}
+
+func (e uncomparableError) Error() string { return "uncomparable" }
+
+// Regression test for https://github.com/qustavo/sqlhooks/issues/56
+func TestComposeOnErrorUncomparableCause(t *testing.T) {
+	passthrough := &testHooks{
+		onError: func(_ context.Context, err error, _ string, _ ...interface{}) error {
+			return err
+		},
+	}
+	cause := uncomparableError{All: []string{"a", "b"}}
+
+	for _, it := range []struct {
+		name  string
+		hooks Hooks
+		want  error
+	}{
+		{"single passthrough", Compose(passthrough, okHook), cause},
+		// errors.Is can't match uncomparable errors against the cause, so
+		// each passthrough counts as a hook error.
+		{"multiple passthrough", Compose(passthrough, passthrough), MultipleErrors{cause, cause}},
+	} {
+		t.Run(it.name, func(t *testing.T) {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("OnError panicked: %v", r)
+				}
+			}()
+			got := it.hooks.(OnErrorer).OnError(context.Background(), cause, "query")
+			if !reflect.DeepEqual(it.want, got) {
+				t.Errorf("unexpected error. want: %v, got: %v", it.want, got)
+			}
+		})
+	}
+}
+
+// Compose matches hook errors against the cause with errors.Is, so an error
+// that wraps the cause is not counted and the bare cause is returned.
+func TestComposeOnErrorWrappedCause(t *testing.T) {
+	wrapping := &testHooks{
+		onError: func(_ context.Context, err error, _ string, _ ...interface{}) error {
+			return fmt.Errorf("wrapped: %w", err)
+		},
+	}
+	cause := errors.New("crikey")
+
+	got := Compose(wrapping, okHook).(OnErrorer).OnError(context.Background(), cause, "query")
+	if got != cause {
+		t.Errorf("unexpected error. want: %v, got: %v", cause, got)
 	}
 }
 
