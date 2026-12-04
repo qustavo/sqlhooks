@@ -100,7 +100,28 @@ func (conn *Conn) PrepareContext(ctx context.Context, query string) (driver.Stmt
 		return stmt, err
 	}
 
-	return &Stmt{stmt, conn.hooks, query}, nil
+	return &Stmt{Stmt: stmt, hooks: conn.hooks, query: query, conn: conn.Conn}, nil
+}
+
+// CheckNamedValue implements driver.NamedValueChecker by delegating to the
+// wrapped Conn, so drivers keep their own argument conversion (e.g. mysql
+// accepting uint64 values with the high bit set).
+func (conn *Conn) CheckNamedValue(nv *driver.NamedValue) error {
+	return checkNamedValue(nv, conn.Conn)
+}
+
+// checkNamedValue calls the first candidate implementing
+// driver.NamedValueChecker, mirroring database/sql, which prefers the Stmt's
+// checker over the Conn's. If none does, it returns driver.ErrSkip so
+// database/sql falls back to its default conversion, same as when the driver
+// is used unwrapped.
+func checkNamedValue(nv *driver.NamedValue, candidates ...interface{}) error {
+	for _, c := range candidates {
+		if nvc, ok := c.(driver.NamedValueChecker); ok {
+			return nvc.CheckNamedValue(nv)
+		}
+	}
+	return driver.ErrSkip
 }
 
 func (conn *Conn) Prepare(query string) (driver.Stmt, error) { return conn.Conn.Prepare(query) }
@@ -262,6 +283,16 @@ type Stmt struct {
 	Stmt  driver.Stmt
 	hooks Hooks
 	query string
+	// conn is the wrapped driver.Conn that prepared Stmt. database/sql only
+	// consults the Conn's NamedValueChecker when the Stmt has none, and
+	// *Stmt always has one, so it has to fall back to the Conn itself.
+	conn driver.Conn
+}
+
+// CheckNamedValue implements driver.NamedValueChecker, delegating to the
+// wrapped Stmt and then to the wrapped Conn.
+func (stmt *Stmt) CheckNamedValue(nv *driver.NamedValue) error {
+	return checkNamedValue(nv, stmt.Stmt, stmt.conn)
 }
 
 func (stmt *Stmt) execContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {

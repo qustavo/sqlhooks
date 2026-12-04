@@ -55,3 +55,37 @@ func TestMySQL(t *testing.T) {
 		assert.Equal(t, 5, count)
 	})
 }
+
+// Regression test for https://github.com/qustavo/sqlhooks/issues/59
+func TestMySQLUint64(t *testing.T) {
+	dsn := os.Getenv("SQLHOOKS_MYSQL_DSN")
+	if dsn == "" {
+		t.Skipf("SQLHOOKS_MYSQL_DSN not set")
+	}
+
+	setUpMySQL(t, dsn)
+
+	withHooks := newSuite(t, &mysql.MySQLDriver{}, dsn).db
+	withoutHooks, err := sql.Open("mysql", dsn)
+	require.NoError(t, err)
+	require.NoError(t, withoutHooks.Ping())
+	defer withoutHooks.Close()
+
+	dbs := []struct {
+		db   *sql.DB
+		name string
+	}{{db: withoutHooks, name: "withoutHooks"}, {db: withHooks, name: "withHooks"}}
+
+	_, err = withoutHooks.Exec("DROP TABLE IF EXISTS large")
+	require.NoError(t, err)
+	_, err = withoutHooks.Exec("CREATE TABLE large(id INT AUTO_INCREMENT PRIMARY KEY, v BIGINT UNSIGNED)")
+	require.NoError(t, err)
+
+	maxInt64 := uint64(1)<<63 - 1
+	for _, i := range dbs {
+		_, err = i.db.Exec("INSERT INTO large(v) VALUES(?)", maxInt64)
+		assert.NoError(t, err, "db = %s", i.name)
+		_, err = i.db.Exec("INSERT INTO large(v) VALUES(?)", maxInt64+1)
+		assert.NoError(t, err, "db = %s", i.name)
+	}
+}

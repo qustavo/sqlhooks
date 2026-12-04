@@ -7,6 +7,7 @@
 **Fixed:**
 
 - `Compose` no longer panics in `OnError` when the driver returns an uncomparable error type such as `mssql.Error` [\#56](https://github.com/qustavo/sqlhooks/issues/56)
+- Wrapped connections and statements now delegate `driver.NamedValueChecker` to the underlying driver, so driver-specific argument conversion keeps working (e.g. go-sql-driver/mysql accepting `uint64` values with the high bit set) [\#59](https://github.com/qustavo/sqlhooks/issues/59)
 
 **Changed:**
 
