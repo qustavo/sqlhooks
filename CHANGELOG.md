@@ -1,8 +1,12 @@
 # Change Log
 
-## [Unreleased](https://github.com/qustavo/sqlhooks/tree/HEAD)
+## [v2.2.0](https://github.com/qustavo/sqlhooks/tree/v2.2.0) (2026-12-04)
 
-[Full Changelog](https://github.com/qustavo/sqlhooks/compare/v1.0.0...HEAD)
+[Full Changelog](https://github.com/qustavo/sqlhooks/compare/v2.1.0...v2.2.0)
+
+**Added:**
+
+- `Conn` and `Stmt` implement `driver.NamedValueChecker` (`CheckNamedValue`), delegating to the wrapped driver [\#59](https://github.com/qustavo/sqlhooks/issues/59)
 
 **Fixed:**
 
@@ -12,6 +16,11 @@
 **Changed:**
 
 - `Compose` now matches `OnError` hook errors against the original cause with `errors.Is`. A hook error that wraps the cause (e.g. `fmt.Errorf("...: %w", err)`) is no longer returned; the original cause is.
+- Removed the `go1.10` build tags; `driver.SessionResetter` support is now unconditional (the module already requires Go 1.13).
+
+## [Unreleased](https://github.com/qustavo/sqlhooks/tree/HEAD)
+
+[Full Changelog](https://github.com/qustavo/sqlhooks/compare/v1.0.0...HEAD)
 
 **Closed issues:**
 
