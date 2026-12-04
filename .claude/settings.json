@@ -1,0 +1,2 @@
+{"hooks":{"Stop":[{"hooks":[{"type":"command",
+  "command":"{ go vet ./... && go test -race ./... ; } 1>&2 || exit 2"}]}]}}
